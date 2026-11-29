@@ -10,6 +10,7 @@ import {
   Satellite, Search, ShieldCheck, Sparkles, Sprout, UsersRound, WalletCards, Waves, Wind
 } from 'lucide-react';
 import styles from './command-v2.module.css';
+import {poolDemand,demandFixture} from './demand-pooling';
 
 const MapPanel = dynamic(() => import('./map-panel'), {
   ssr: false,
@@ -203,7 +204,7 @@ function CommandView({ selected, selectedId, onSelect, onOpenMission }: { select
       <div className={styles.mapCard}>
         <div className={styles.panelHead}><div><span>GIS OPERATIONS</span><h3>Universal Reach & Mission Network</h3></div><div className={styles.mapChips}><b>Reach</b><span>Demand</span><span>Fleet</span><span>Weather</span></div></div>
         <MapPanel selectedId={selectedId} onSelect={onSelect}/>
-        <div className={styles.mapFooter}><span><Radar size={14}/> Underserved blocks are prioritised for aggregation</span><span><CloudSun size={14}/> IMD gateway is the only live public feed in this prototype</span></div>
+        <div className={styles.mapFooter}><span><Radar size={14}/> Underserved blocks are prioritised for aggregation</span><span><CloudSun size={14}/> IMD gateway response is checked separately; fallback may apply</span></div>
       </div>
       <aside className={styles.opsRail}>
         <div className={styles.panelHead}><div><span>SELECTED MISSION</span><h3>{selected.id}</h3></div><Status status={selected.status}/></div>
@@ -235,11 +236,30 @@ function CommandView({ selected, selectedId, onSelect, onOpenMission }: { select
   </div>;
 }
 
+function DemandWorkbench(){
+ const [limit,setLimit]=useState(20);
+ const [mobilisation,setMobilisation]=useState(350);
+ const [cost,setCost]=useState(220);
+ const result=useMemo(()=>poolDemand(demandFixture,limit,mobilisation,cost),[limit,mobilisation,cost]);
+ const fmt=(v:number)=>Math.round(v).toLocaleString('en-IN');
+ return <Panel kicker="COMPUTED PLANNING SCENARIO · NOT FLIGHT CLEARANCE" title="Demand economics workbench">
+  <p className={styles.bodyCopy}>67 fictional scouting requests. Change the maximum acres per planning bundle and mobilisation assumption. The engine pools only identical block, crop, service and window groups; this is a planning proxy, not a route or regulatory approval.</p>
+  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:16,padding:'16px 0'}}>
+  <label>Bundle limit: {limit} acres<input style={{display:'block',width:'100%'}} type="range" min={5} max={40} value={limit} onChange={e=>setLimit(Number(e.target.value))}/></label>
+  <label>Mobilisation: ₹{mobilisation}<input style={{display:'block',width:'100%'}} type="range" min={0} max={1000} step={50} value={mobilisation} onChange={e=>setMobilisation(Number(e.target.value))}/></label>
+  <label>Variable cost: ₹{cost}/acre<input style={{display:'block',width:'100%'}} type="range" min={100} max={500} step={20} value={cost} onChange={e=>setCost(Number(e.target.value))}/></label></div>
+  <div className={styles.optimizerMetrics}><Mini label="Requests accounted for" value={result.served+' served + '+result.held.length+' held'}/><Mini label="Computed bundles" value={String(result.bundles.length)}/><Mini label="Planning cost / acre" value={'₹'+fmt(result.pooled)}/><Mini label="Unpooled comparator" value={'₹'+fmt(result.unpooled)}/></div>
+  <details><summary>Inspect bundle membership and acreage</summary><div style={{maxHeight:230,overflow:'auto'}}>{result.bundles.map((x,i)=><p key={i}>{x.key.replace(/[\[\]"]/g,'')} · {x.ids.length} requests · {x.acres.toFixed(1)} acres · {x.ids.join(', ')}</p>)}</div></details>
+  <p className={styles.bodyCopy}>Synthetic comparator only. Real service rates, distances, actual field geometry, pilot capacity, weather and agronomic approval must be verified before operational dispatch.</p>
+ </Panel>;
+}
+
 function DemandView({ optimized, optimizing, onOptimize }: { optimized: boolean; optimizing: boolean; onOptimize: () => void }) {
   const farmers = Array.from({ length: 30 }, (_, i) => i);
   return <div className={styles.stack}>
     <div className={styles.heroPanel}><div><span>FLAGSHIP ECONOMICS ENGINE</span><h3>Optimize the acre-service, not the booking.</h3><p>Hard compatibility rules are applied first; only then does routing optimise distance, mobilisation and provider utilisation. No black-box AI can override an agronomic or regulatory rule.</p></div><button className={styles.primaryButton} onClick={onOptimize} disabled={optimizing}>{optimizing ? <><RefreshCw size={17} className={styles.spin}/>Clustering 67 requests…</> : <><Sparkles size={17}/>Optimise 67 requests</>}</button></div>
 
+    <DemandWorkbench/>
     <div className={styles.optimizer}>
       <Panel kicker="BEFORE" title="Fragmented smallholder demand">
         <div className={styles.dotField}>{farmers.map(i => <i key={i} style={{ left: `${7 + (i * 17) % 86}%`, top: `${8 + (i * 29) % 78}%` }}/>)}</div>
@@ -252,7 +272,7 @@ function DemandView({ optimized, optimizing, onOptimize }: { optimized: boolean;
           <Cluster id="BAN-048" meta="12 farmers · 18.3 ac" cost="₹334/ac" status="READY"/>
           <Cluster id="BAN-051" meta="9 farmers · 13.7 ac" cost="₹327/ac" status="READY"/>
           <Cluster id="+ 6 missions" meta="15 farmers · 26.1 ac" cost="₹341/ac" status="QUEUED"/>
-        </div> : <div className={styles.empty}><Radar size={36}/><b>Demand awaits clustering</b><span>Run the evaluator optimisation to convert requests into missions.</span></div>}
+        </div> : <div className={styles.empty}><Radar size={36}/><b>Demand awaits clustering</b><span>Run the illustrative replay. Use the computed workbench above for changing inputs.</span></div>}
       </Panel>
     </div>
 
