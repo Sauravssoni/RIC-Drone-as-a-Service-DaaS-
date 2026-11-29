@@ -242,6 +242,7 @@ function DemandWorkbench(){
  const [cost,setCost]=useState(220);
  const result=useMemo(()=>poolDemand(demandFixture,limit,mobilisation,cost),[limit,mobilisation,cost]);
  const fmt=(v:number)=>Math.round(v).toLocaleString('en-IN');
+ const exportPlan=()=>{const packet={schema:"ric.drone.synthetic-planning-proof.v1",mode:"SYNTHETIC_NOT_DISPATCH_AUTHORITY",assumptions:{maxBundleAcres:limit,mobilisationINR:mobilisation,variableINRPerAcre:cost},requestCount:demandFixture.length,accountedFor:result.served+result.held.length,result,requires:["provider verification","field geometry","weather","agronomic review","aviation clearance"]};const url=URL.createObjectURL(new Blob([JSON.stringify(packet,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="drone-grid-planning-proof.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  return <Panel kicker="COMPUTED PLANNING SCENARIO · NOT FLIGHT CLEARANCE" title="Demand economics workbench">
   <p className={styles.bodyCopy}>67 fictional scouting requests. Change the maximum acres per planning bundle and mobilisation assumption. The engine pools only identical block, crop, service and window groups; this is a planning proxy, not a route or regulatory approval.</p>
   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:16,padding:'16px 0'}}>
@@ -249,7 +250,7 @@ function DemandWorkbench(){
   <label>Mobilisation: ₹{mobilisation}<input style={{display:'block',width:'100%'}} type="range" min={0} max={1000} step={50} value={mobilisation} onChange={e=>setMobilisation(Number(e.target.value))}/></label>
   <label>Variable cost: ₹{cost}/acre<input style={{display:'block',width:'100%'}} type="range" min={100} max={500} step={20} value={cost} onChange={e=>setCost(Number(e.target.value))}/></label></div>
   <div className={styles.optimizerMetrics}><Mini label="Requests accounted for" value={result.served+' served + '+result.held.length+' held'}/><Mini label="Computed bundles" value={String(result.bundles.length)}/><Mini label="Planning cost / acre" value={'₹'+fmt(result.pooled)}/><Mini label="Unpooled comparator" value={'₹'+fmt(result.unpooled)}/></div>
-  <details><summary>Inspect bundle membership and acreage</summary><div style={{maxHeight:230,overflow:'auto'}}>{result.bundles.map((x,i)=><p key={i}>{x.key.replace(/[\[\]"]/g,'')} · {x.ids.length} requests · {x.acres.toFixed(1)} acres · {x.ids.join(', ')}</p>)}</div></details>
+  <button className={styles.primaryButton} onClick={exportPlan}><ClipboardCheck size={17}/>Download planning proof</button><details><summary>Inspect bundle membership and acreage</summary><div style={{maxHeight:230,overflow:'auto'}}>{result.bundles.map((x,i)=><p key={i}>{x.key.replace(/[\[\]"]/g,'')} · {x.ids.length} requests · {x.acres.toFixed(1)} acres · {x.ids.join(', ')}</p>)}</div></details>
   <p className={styles.bodyCopy}>Synthetic comparator only. Real service rates, distances, actual field geometry, pilot capacity, weather and agronomic approval must be verified before operational dispatch.</p>
  </Panel>;
 }
@@ -257,7 +258,7 @@ function DemandWorkbench(){
 function DemandView({ optimized, optimizing, onOptimize }: { optimized: boolean; optimizing: boolean; onOptimize: () => void }) {
   const farmers = Array.from({ length: 30 }, (_, i) => i);
   return <div className={styles.stack}>
-    <div className={styles.heroPanel}><div><span>FLAGSHIP ECONOMICS ENGINE</span><h3>Optimize the acre-service, not the booking.</h3><p>Hard compatibility rules are applied first; only then does routing optimise distance, mobilisation and provider utilisation. No black-box AI can override an agronomic or regulatory rule.</p></div><button className={styles.primaryButton} onClick={onOptimize} disabled={optimizing}>{optimizing ? <><RefreshCw size={17} className={styles.spin}/>Clustering 67 requests…</> : <><Sparkles size={17}/>Optimise 67 requests</>}</button></div>
+    <div className={styles.heroPanel}><div><span>FLAGSHIP ECONOMICS ENGINE</span><h3>Optimize the acre-service, not the booking.</h3><p>Hard compatibility rules are applied first; only then does routing optimise distance, mobilisation and provider utilisation. No black-box AI can override an agronomic or regulatory rule.</p></div><button className={styles.primaryButton} onClick={onOptimize} disabled={optimizing}>{optimizing ? <><RefreshCw size={17} className={styles.spin}/>Clustering 67 requests…</> : <><Sparkles size={17}/>Show illustrative replay</>}</button></div>
 
     <DemandWorkbench/>
     <div className={styles.optimizer}>
@@ -266,7 +267,7 @@ function DemandView({ optimized, optimizing, onOptimize }: { optimized: boolean;
         <div className={styles.optimizerMetrics}><Mini label="Requests" value="67"/><Mini label="Median plot" value="1.1 ac"/><Mini label="Mobilisation" value="₹486/ac"/></div>
       </Panel>
       <div className={styles.optimizerArrow}><Route size={28}/><b>{optimizing ? 'solving' : optimized ? '9 missions' : 'cluster'}</b></div>
-      <Panel kicker="AFTER" title="Executable mission bundles">
+      <Panel kicker="AFTER" title="Illustrative mission replay">
         {optimized ? <div className={styles.clusterList}>
           <Cluster id="BAN-047" meta="31 farmers · 36.8 ac" cost="₹318/ac" status="READY"/>
           <Cluster id="BAN-048" meta="12 farmers · 18.3 ac" cost="₹334/ac" status="READY"/>
