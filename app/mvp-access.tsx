@@ -29,6 +29,18 @@ export default function MvpAccess() {
   const [role, setRole] = useState<Role>('EVALUATOR');
   const [module, setModule] = useState<Module>('operations');
   const [showDataNote, setShowDataNote] = useState(false);
+  const [weatherStatus, setWeatherStatus] = useState<'CHECKING' | 'UPSTREAM_RESPONDED' | 'AUTH_OR_NETWORK_FALLBACK'>('CHECKING');
+  useEffect(() => {
+    if (!showDataNote) return;
+    const controller = new AbortController();
+    setWeatherStatus('CHECKING');
+    fetch('/api/imd', {cache:'no-store', signal:controller.signal}).then(async response => {
+      if (!response.ok) throw new Error('Weather gateway unavailable');
+      const result = await response.json();
+      setWeatherStatus(result.live === true ? 'UPSTREAM_RESPONDED' : 'AUTH_OR_NETWORK_FALLBACK');
+    }).catch(() => {if (!controller.signal.aborted) setWeatherStatus('AUTH_OR_NETWORK_FALLBACK');});
+    return () => controller.abort();
+  }, [showDataNote]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setBoot(false), 900);
@@ -77,7 +89,7 @@ export default function MvpAccess() {
           <Truth title="Farmer / plot identity" owner="AgriStack / State registries" posture="CONTRACT_DEFINED"/>
           <Truth title="SSO / Jan Aadhaar" owner="Government of Rajasthan" posture="DEMO_ONLY"/>
           <Truth title="UIN / RPC / regulatory" owner="DGCA eGCA / Digital Sky" posture="AUTH_REQUIRED"/>
-          <Truth title="Weather" owner="IMD public API" posture="LIVE_PUBLIC"/>
+          <Truth title="Weather" owner="IMD gateway · not mission clearance" posture={weatherStatus}/>
           <Truth title="DBT / treasury" owner="Government finance rail" posture="SIMULATED"/>
           <Truth title="Mission orchestration" owner="RAJ-KRISHI DRONE GRID" posture="MVP_FUNCTIONAL"/>
         </div>
